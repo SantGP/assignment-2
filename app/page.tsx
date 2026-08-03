@@ -1,69 +1,91 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+// ============================================================
+//  page.tsx
+//  Main page — connects all components together.
+//  Uses useState to manage state and useEffect to fetch
+//  data from the OMDB API when the search query changes.
+// ============================================================
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import SearchBar from './components/SearchBar';
+import MovieGrid from './components/MovieGrid';
+
+const API_KEY = 'd5ac1b45';
+
+interface Movie {
+  imdbID: string;
+  Title: string;
+  Year: string;
+  Type: string;
+  Poster: string;
+}
 
 export default function Home() {
+
+  const [query, setQuery]       = useState<string>('');
+  const [search, setSearch]     = useState<string>('');
+  const [movies, setMovies]     = useState<Movie[]>([]);
+  const [status, setStatus]     = useState<string>('Search for a movie or series above.');
+
+  // useEffect runs the fetch every time "search" changes
+ useEffect(() => {
+  if (!search) return;
+
+  const url = new URL('https://www.omdbapi.com/');
+  url.search = new URLSearchParams({
+    apikey: API_KEY,
+    s: search,
+    type: 'movie',
+  }).toString();
+
+  fetch(url.toString())
+    .then((res) => res.json())
+    .then((data) => {
+      if (data.Response === 'True') {
+        setMovies(data.Search);
+        setStatus('');
+      } else {
+        setMovies([]);
+        setStatus('No results found. Try a different search.');
+      }
+    })
+    .catch(() => {
+      setMovies([]);
+      setStatus('Something went wrong. Please try again.');
+    });
+
+}, [search]);
+
+  function handleSearch() {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setSearch(trimmed);
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main style={{ maxWidth: '900px', margin: '0 auto', padding: '40px 24px' }}>
+
+      <header style={{ marginBottom: '32px' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 400, marginBottom: '4px' }}>
+          🎬 Movie Search
+        </h1>
+        <p style={{ fontSize: '14px', color: '#888' }}>
+          Search for any movie or series
+        </p>
+      </header>
+
+      <SearchBar
+        query={query}
+        onQueryChange={setQuery}
+        onSearch={handleSearch}
+      />
+
+      <MovieGrid
+        movies={movies}
+        status={status}
+      />
+
+    </main>
   );
 }
