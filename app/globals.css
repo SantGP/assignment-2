@@ -10,3 +10,35 @@ body {
   color: #f0f0f0;
   min-height: 100vh;
 }
+
+/* Sliding poster strip on the intro screen */
+.marqueeWrap {
+  width: 100%;
+  overflow: hidden;
+  margin-bottom: 40px;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+
+.marqueeTrack {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: scrollPosters 30s linear infinite;
+}
+
+.marqueePoster {
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.marqueePoster img {
+  display: block;
+  border-radius: 8px;
+}
+
+@keyframes scrollPosters {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); } /* moves through the first copy */
+}

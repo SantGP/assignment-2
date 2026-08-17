@@ -1,8 +1,7 @@
 // ============================================================
 //  page.tsx
-//  Main page — connects all components together.
-//  Uses useState to manage state and useEffect to fetch
-//  data from the OMDB API when the search query changes.
+//  Main page. Toggles between the RandomPicker game (main)
+//  and the search bar (secondary). Uses useState and useEffect.
 // ============================================================
 
 'use client';
@@ -10,6 +9,8 @@
 import { useState, useEffect } from 'react';
 import SearchBar from './components/SearchBar';
 import MovieGrid from './components/MovieGrid';
+import RandomPicker from './components/RandomPicker';
+import styles from './page.module.css';
 
 const API_KEY = 'd5ac1b45';
 
@@ -22,40 +23,39 @@ interface Movie {
 }
 
 export default function Home() {
+  const [mode, setMode] = useState<'pick' | 'search'>('pick');
 
-  const [query, setQuery]       = useState<string>('');
-  const [search, setSearch]     = useState<string>('');
-  const [movies, setMovies]     = useState<Movie[]>([]);
-  const [status, setStatus]     = useState<string>('Search for a movie or series above.');
+  const [query, setQuery] = useState<string>('');
+  const [search, setSearch] = useState<string>('');
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [status, setStatus] = useState<string>('Search for a movie or series above.');
 
-  // useEffect runs the fetch every time "search" changes
- useEffect(() => {
-  if (!search) return;
+  useEffect(() => {
+    if (!search) return;
 
-  const url = new URL('https://www.omdbapi.com/');
-  url.search = new URLSearchParams({
-    apikey: API_KEY,
-    s: search,
-    type: 'movie',
-  }).toString();
+    const url = new URL('https://www.omdbapi.com/');
+    url.search = new URLSearchParams({
+      apikey: API_KEY,
+      s: search,
+      type: 'movie',
+    }).toString();
 
-  fetch(url.toString())
-    .then((res) => res.json())
-    .then((data) => {
-      if (data.Response === 'True') {
-        setMovies(data.Search);
-        setStatus('');
-      } else {
+    fetch(url.toString())
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.Response === 'True') {
+          setMovies(data.Search);
+          setStatus('');
+        } else {
+          setMovies([]);
+          setStatus('No results found. Try a different search.');
+        }
+      })
+      .catch(() => {
         setMovies([]);
-        setStatus('No results found. Try a different search.');
-      }
-    })
-    .catch(() => {
-      setMovies([]);
-      setStatus('Something went wrong. Please try again.');
-    });
-
-}, [search]);
+        setStatus('Something went wrong. Please try again.');
+      });
+  }, [search]);
 
   function handleSearch() {
     const trimmed = query.trim();
@@ -64,28 +64,39 @@ export default function Home() {
   }
 
   return (
-    <main style={{ maxWidth: '900px', margin: '0 auto', padding: '40px 24px' }}>
-
-      <header style={{ marginBottom: '32px' }}>
-        <h1 style={{ fontSize: '28px', fontWeight: 400, marginBottom: '4px' }}>
-          🎬 Movie Search
-        </h1>
-        <p style={{ fontSize: '14px', color: '#888' }}>
-          Search for any movie or series
+    <main className={styles.main}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>What Should I Watch?</h1>
+        <p className={styles.subtitle}>
+          Can&apos;t decide? Let us pick for you — or search on your own.
         </p>
       </header>
 
-      <SearchBar
-        query={query}
-        onQueryChange={setQuery}
-        onSearch={handleSearch}
-      />
+      {/* Toggle between modes */}
+      <div className={styles.toggle}>
+        <button
+          onClick={() => setMode('pick')}
+          className={`${styles.toggleBtn} ${mode === 'pick' ? styles.toggleBtnActive : ''}`}
+        >
+          Pick for me
+        </button>
+        <button
+          onClick={() => setMode('search')}
+          className={`${styles.toggleBtn} ${mode === 'search' ? styles.toggleBtnActive : ''}`}
+        >
+          Search
+        </button>
+      </div>
 
-      <MovieGrid
-        movies={movies}
-        status={status}
-      />
-
+      {/* Active mode */}
+      {mode === 'pick' ? (
+        <RandomPicker apiKey={API_KEY} />
+      ) : (
+        <>
+          <SearchBar query={query} onQueryChange={setQuery} onSearch={handleSearch} />
+          <MovieGrid movies={movies} status={status} />
+        </>
+      )}
     </main>
   );
 }
